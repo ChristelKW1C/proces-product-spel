@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Procesgericht of productgericht?</title>
+  <style>
+    :root{
+      --bg:#f7f2ea; --panel:#fffdf8; --ink:#2e2a24; --muted:#756b60;
+      --accent:#0f8fc4; --accent2:#d97706; --ok:#15803d; --bad:#b91c1c; --line:#e7dccb;
+      --shadow:0 10px 24px rgba(46,42,36,.12);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+    header{padding:24px 14px 12px;text-align:center}
+    h1{margin:0 0 8px;font-size:clamp(25px,5.5vw,46px);line-height:1.05}
+    .lead{margin:0 auto;max-width:880px;color:var(--muted);font-size:clamp(15px,2.6vw,18px);line-height:1.45}
+    .toolbar{position:sticky;top:0;z-index:20;background:rgba(247,242,234,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+    button{border:0;border-radius:999px;padding:12px 16px;font-weight:800;cursor:pointer;font-size:15px;box-shadow:0 5px 14px rgba(0,0,0,.12)}
+    .primary{background:var(--accent);color:white}.secondary{background:white;color:var(--ink)}.teacher{background:var(--accent2);color:white}
+    #status{min-height:34px;text-align:center;font-weight:800;padding:9px 12px;color:#333}
+    main{max-width:1260px;margin:0 auto;padding:0 12px 34px}
+    .columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+    .zone,.bank{background:var(--panel);border:3px dashed var(--line);border-radius:22px;padding:14px;min-height:250px;box-shadow:var(--shadow)}
+    .zone.selectedTarget{border-color:var(--accent);background:#eef9ff}
+    .zone h2,.bank h2{margin:0 0 10px;font-size:clamp(20px,4vw,29px)}
+    .hint{display:block;color:var(--muted);font-size:13px;font-weight:500;margin-top:3px}
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px;align-items:start}
+    .bank{margin-top:14px;border-style:solid}
+    .card{background:white;border:2px solid transparent;border-radius:16px;padding:12px;min-height:76px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.32;font-size:15.5px;box-shadow:0 6px 15px rgba(46,42,36,.10);cursor:grab;user-select:none;touch-action:none;position:relative;overflow:hidden}
+    .card:hover{transform:translateY(-1px)}.card:active{cursor:grabbing}
+    .card.selected{outline:4px solid rgba(15,143,196,.35);border-color:var(--accent)}
+    .card.ok{border-color:var(--ok);background:#ecfdf3}.card.bad{border-color:var(--bad);background:#fff1f2}
+    .card.ok::after,.card.bad::after{position:absolute;right:9px;top:5px;font-weight:900;font-size:22px}.card.ok::after{content:"✓";color:var(--ok)}.card.bad::after{content:"×";color:var(--bad)}
+    .photo-card{padding:0;display:block;text-align:center;min-height:225px}.photo-card img{width:100%;height:155px;object-fit:cover;display:block}.caption{padding:10px 12px;font-weight:800}.tag{font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
+    .explain{display:none;margin-top:8px;font-size:13px;color:#4b4037;background:rgba(255,255,255,.65);border-radius:10px;padding:8px;text-align:left}.bad .explain,.showAnswers .explain{display:block}
+    .empty{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:#ad9f90;background:rgba(255,255,255,.6);font-style:italic}
+    .footer{text-align:center;color:var(--muted);font-size:13px;margin:16px 0 0}
+    @media(max-width:780px){
+      header{padding-top:18px}.columns{grid-template-columns:1fr}.zone{min-height:160px}.cards{grid-template-columns:1fr}.bank .cards{grid-template-columns:1fr}.card{font-size:16px;min-height:66px;padding:13px}.photo-card img{height:185px}.toolbar{gap:6px}button{flex:1 1 42%;padding:12px 10px;font-size:14px}
+    }
+    @media(max-width:430px){button{flex:1 1 90%}.photo-card img{height:165px}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Procesgericht of productgericht?</h1>
+  <p class="lead">Sleep of tik alle kaartjes naar de juiste kolom. Tik op een kaartje en daarna op een kolom als slepen op mobiel lastig is. Pas bij <strong>Controleer</strong> zie je de feedback.</p>
+</header>
+<div class="toolbar">
+  <button class="primary" onclick="checkAnswers()">Controleer</button>
+  <button class="secondary" onclick="shuffleAll()">Schud kaartjes</button>
+  <button class="secondary" onclick="resetGame()">Opnieuw</button>
+  <button class="teacher" onclick="toggleAnswers()">Toon antwoorden</button>
+</div>
+<div id="status"></div>
+<main>
+  <section class="columns">
+    <div class="zone" data-zone="proces" ondragover="allowDrop(event)" ondrop="drop(event)" onclick="placeSelected('proces')">
+      <h2>Procesgericht werken <span class="hint">ontdekken, proberen, eigen ideeën, open resultaat</span></h2>
+      <div class="cards" id="proces"></div>
+    </div>
+    <div class="zone" data-zone="product" ondragover="allowDrop(event)" ondrop="drop(event)" onclick="placeSelected('product')">
+      <h2>Productgericht werken <span class="hint">voorbeeld, stappenplan, eindresultaat, goed/fout</span></h2>
+      <div class="cards" id="product"></div>
+    </div>
+  </section>
+  <section class="bank zone" data-zone="bank" ondragover="allowDrop(event)" ondrop="drop(event)" onclick="placeSelected('bank')">
+    <h2>Kaartjes</h2>
+    <div class="cards" id="bank"></div>
+  </section>
+  <p class="footer">Afbeeldingen: zet <strong>bloemen.jpg, marshmallow.jpg, beeld.jpg, poep.jpg, honden.jpg</strong> en <strong>collage.jpg</strong> in dezelfde map als dit HTML-bestand.</p>
+</main>
+<script>
+const cards = [
+{t:'Kinderen zien zelf mogelijkheden.',a:'proces',why:'Procesgericht: kinderen onderzoeken zelf wat kan.'},
+{t:'Het hoeft niet mooi te zijn.',a:'proces',why:'Procesgericht: het ontdekken is belangrijker dan een perfect eindproduct.'},
+{t:'Er is een goede en foute manier om tot het gewenste resultaat te komen.',a:'product',why:'Productgericht: er is een vast resultaat en dus sneller goed of fout.'},
+{t:'Uniek en origineel.',a:'proces',why:'Procesgericht: ieder kind mag tot een eigen uitkomst komen.'},
+{t:'Zelf ontdekken van materialen, technieken en gereedschappen.',a:'proces',why:'Procesgericht: experimenteren staat centraal.'},
+{t:'Online is er niet een heel vergelijkbaar eindresultaat te vinden.',a:'proces',why:'Procesgericht: er is geen standaard voorbeeld dat iedereen namaakt.'},
+{t:'“Is dit wel goed?”',a:'product',why:'Productgericht: het kind vergelijkt met een juist eindresultaat.'},
+{t:'“Ik kan dit niet”',a:'product',why:'Productgericht: het kan voelen alsof het moet lukken volgens een voorbeeld.'},
+{t:'De activiteit is voorspelbaar.',a:'product',why:'Productgericht: de stappen en uitkomst liggen vaak vast.'},
+{t:'Geen aanwijzingen, open resultaat.',a:'proces',why:'Procesgericht: kinderen bepalen meer zelf.'},
+{t:'Er is geen foute en geen goede manier om te exploreren en te creëren.',a:'proces',why:'Procesgericht: onderzoeken en maken mag op meerdere manieren.'},
+{t:'Een kleurplaat inkleuren met stiften.',a:'product',why:'Productgericht: vorm en activiteit liggen vooraf vast.'},
+{t:'De eindresultaten van de kinderen zien er hetzelfde uit.',a:'product',why:'Productgericht: iedereen werkt naar hetzelfde voorbeeld toe.'},
+{t:'Een kind maakt een voorbeeld na.',a:'product',why:'Productgericht: het voorbeeld is leidend.'},
+{t:'“Ik ga nóg iets maken!”',a:'proces',why:'Procesgericht: betrokkenheid en eigen motivatie blijven groeien.'},
+{t:'Kinderen krijgen instructies die ze precies moeten volgen.',a:'product',why:'Productgericht: het stappenplan bepaalt het werk.'},
+{t:'De begeleider bepaalt het eindresultaat.',a:'product',why:'Productgericht: de volwassene weet vooraf hoe het eruit moet zien.'},
+{t:'Het kind experimenteert en ontdekt zelf.',a:'proces',why:'Procesgericht: zelf ontdekken is de kern.'},
+{t:'Kinderen zijn trots op eigen werk.',a:'proces',why:'Procesgericht: het werk is echt van het kind zelf.'},
+{t:'Het is het werk van het kind.',a:'proces',why:'Procesgericht: de eigen keuzes van het kind zijn zichtbaar.'},
+{t:'Geen twee eindresultaten zijn hetzelfde.',a:'proces',why:'Procesgericht: verschillende uitkomsten zijn juist waardevol.'},
+{t:'Het kind ontdekt het eindresultaat.',a:'proces',why:'Procesgericht: de uitkomst ontstaat tijdens het maken.'},
+{t:'Betrokkenheid is snel klaar.',a:'product',why:'Productgericht: als het doel klaar is, stopt de activiteit vaak sneller.'},
+{t:'Kinderen hebben het eindresultaat zelf bedacht.',a:'proces',why:'Procesgericht: eigen idee en fantasie staan centraal.'},
+{t:'“De mijne ziet er niet zo mooi uit...”',a:'product',why:'Productgericht: kinderen vergelijken hun werk met een voorbeeld.'},
+{t:'Het werken is relaxed en in een kalme sfeer.',a:'proces',why:'Procesgericht: er is minder druk om iets precies goed te doen.'},
+{t:'Geen gelegenheid voor eigen initiatief.',a:'product',why:'Productgericht: de ruimte voor eigen keuzes is klein.'},
+{t:'Concreet stappenplan.',a:'product',why:'Productgericht: de stappen liggen vast.'},
+{t:'Een kind weet welk werk van hem/haar is.',a:'proces',why:'Procesgericht: eigen keuzes maken ieder werk herkenbaar.'},
+{t:'Schilderen met ongebruikelijk gereedschap.',a:'proces',why:'Procesgericht: materiaalonderzoek en experimenteren staan centraal.'},
+{t:'Kinderen maken zich zorgen over resultaat.',a:'product',why:'Productgericht: de nadruk ligt op het eindresultaat.'},
+{t:'“Hoe ga ik dit doen?”',a:'proces',why:'Procesgericht: het kind denkt zelf na over aanpak en mogelijkheden.'},
+{t:'Het eindresultaat moet mooi zijn en ‘lukken’.',a:'product',why:'Productgericht: schoonheid en slagen van het eindwerk zijn belangrijk.'},
+{t:'Geen specifieke instructies.',a:'proces',why:'Procesgericht: er is ruimte om zelf te onderzoeken.'},
+{t:'Klooien, aanrommelen.',a:'proces',why:'Procesgericht: spelen, proberen en ontdekken horen erbij.'},
+{t:'Voor een kind kan het voelen als falen.',a:'product',why:'Productgericht: als het niet lijkt op het voorbeeld voelt het sneller fout.'},
+{t:'De vorm en kleur staan vast.',a:'product',why:'Productgericht: belangrijke keuzes zijn vooraf bepaald.'},
+{t:'Er is ruimte voor eigen ideeën en fantasie.',a:'proces',why:'Procesgericht: eigen verbeelding is belangrijk.'},
+{t:'“Welke was nou ook alweer van mij?”',a:'product',why:'Productgericht: werken lijken veel op elkaar.'},
+{t:'Ruimte om gevoelens te uiten.',a:'proces',why:'Procesgericht: het kind gebruikt creativiteit om iets eigens te uiten.'},
+{t:'Kinderen kunnen gefrustreerd zijn omdat het eindresultaat niet zo mooi is als het voorbeeld.',a:'product',why:'Productgericht: vergelijken met het voorbeeld kan frustratie geven.'},
+{t:'Kinderen werken met een stappenplan.',a:'product',why:'Productgericht: de route naar het resultaat ligt vast.'},
+{t:'Voorbeelden zijn online te vinden.',a:'product',why:'Productgericht: het lijkt op een bestaand voorbeeld of knutselwerk.'},
+{t:'“Mag ik nog meer tijd?”',a:'proces',why:'Procesgericht: het kind wil verder onderzoeken of uitbreiden.'},
+{t:'De begeleider kan de ‘fouten’ corrigeren.',a:'product',why:'Productgericht: er is een juist resultaat om naartoe te werken.'},
+{t:'Geen voorbeeld om precies na te maken.',a:'proces',why:'Procesgericht: er is ruimte voor een eigen uitkomst.'},
+{t:'“Mag ik hiermee stoppen?”',a:'product',why:'Productgericht: de betrokkenheid kan dalen als het vooral moet lukken.'},
+{t:'Kinderen lossen zelf problemen op.',a:'proces',why:'Procesgericht: kinderen zoeken zelf oplossingen tijdens het maken.'},
+{t:'De begeleider heeft in gedachten hoe het eindresultaat eruit moet komen te zien.',a:'product',why:'Productgericht: de uitkomst is vooraf bedacht door de begeleider.'},
+{t:'Kinderen mogen doorgaan en ontdekken.',a:'proces',why:'Procesgericht: verder verkennen is belangrijker dan snel klaar zijn.'},
+{t:'“Kijk eens wat ik heb gemaakt!”',a:'proces',why:'Procesgericht: trots op eigen ontdekking en eigen werk.'},
+{t:'Voorjaarsbloemen van wc-rollen',a:'product',img:'bloemen.jpg',why:'Productgericht: er is een herkenbaar voorbeeld/eindproduct.'},
+{t:'Schilderen met marshmallows',a:'proces',img:'marshmallow.jpg',why:'Procesgericht: ongebruikelijk materiaal nodigt uit tot experimenteren.'},
+{t:'Een beeldhouwwerk maken van klei en karton',a:'proces',img:'beeld.jpg',why:'Procesgericht: bouwen, proberen en ontdekken staan centraal.'},
+{t:'Gevouwen poep',a:'product',img:'poep.jpg',why:'Productgericht: vouwen naar een herkenbaar voorbeeld.'},
+{t:'Honden vouwen van papier',a:'product',img:'honden.jpg',why:'Productgericht: vouwen volgens voorbeeld of stappen.'},
+{t:'Collage van restpapier',a:'proces',img:'collage.jpg',why:'Procesgericht: open opdracht met eigen keuzes in materiaal en compositie.'}
+];
+let selected=null, answerMode=false;
+function makeCard(item,i){
+  const el=document.createElement('div'); el.className='card'+(item.img?' photo-card':''); el.id='card-'+i; el.draggable=true;
+  el.dataset.answer=item.a; el.dataset.why=item.why;
+  el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.id); selected=null; clearSelected();};
+  el.onclick=e=>{e.stopPropagation(); selectCard(el)};
+  el.innerHTML=item.img?`<img src="${item.img}" alt="${item.t}"><div class="caption">${item.t}<div class="tag">fotokaartje</div><div class="explain"></div></div>`:`<span>${item.t}</span><div class="explain"></div>`;
+  return el;
+}
+function render(list){['proces','product','bank'].forEach(id=>document.getElementById(id).innerHTML='');list.forEach((item,i)=>document.getElementById('bank').appendChild(makeCard(item,i)));status('');addEmptyHints();}
+function allowDrop(e){e.preventDefault();e.currentTarget.classList.add('selectedTarget')}
+document.querySelectorAll('.zone').forEach(z=>z.addEventListener('dragleave',()=>z.classList.remove('selectedTarget')));
+function drop(e){e.preventDefault();const zone=e.currentTarget;zone.classList.remove('selectedTarget');const id=e.dataTransfer.getData('text/plain');const card=document.getElementById(id);zone.querySelector('.cards').appendChild(card);card.classList.remove('ok','bad');clearExplanations();status('');addEmptyHints();}
+function selectCard(card){clearSelected();selected=card;card.classList.add('selected');status('Tik nu op Procesgericht of Productgericht om dit kaartje te plaatsen.');}
+function placeSelected(zoneId){if(!selected)return;document.getElementById(zoneId).appendChild(selected);selected.classList.remove('selected','ok','bad');selected=null;clearExplanations();status('');addEmptyHints();}
+function clearSelected(){document.querySelectorAll('.card.selected').forEach(c=>c.classList.remove('selected'))}
+function clearExplanations(){document.querySelectorAll('.explain').forEach(e=>e.textContent='');document.body.classList.remove('showAnswers');answerMode=false;}
+function addEmptyHints(){document.querySelectorAll('.cards').forEach(c=>{c.querySelectorAll('.empty').forEach(e=>e.remove());if(c.children.length===0){const d=document.createElement('div');d.className='empty';d.textContent='Sleep of tik hier kaartjes naartoe';c.appendChild(d)}})}
+function checkAnswers(){let total=0,good=0;clearSelected();['proces','product'].forEach(zoneId=>{document.querySelectorAll('#'+zoneId+' .card').forEach(card=>{total++;const ok=card.dataset.answer===zoneId;card.classList.toggle('ok',ok);card.classList.toggle('bad',!ok);if(ok)good++;const ex=card.querySelector('.explain');if(!ok && ex)ex.textContent=card.dataset.why;});});const remaining=document.querySelectorAll('#bank .card').length;if(remaining){status(`Er liggen nog ${remaining} kaartjes bij de stapel. Sleep of tik eerst alle kaartjes naar een kolom.`);return;}let msg=`Score: ${good} van ${total} goed.`;if(good===total)msg+=' Top! Jullie begrijpen het verschil.';else if(good/total>=.75)msg+=' Goed bezig, bespreek de kaartjes met een kruisje.';else msg+=' Kijk samen nog eens naar voorbeeld, stappenplan, ontdekken en eigen ideeën.';status(msg);}
+function toggleAnswers(){answerMode=!answerMode;document.body.classList.toggle('showAnswers',answerMode);document.querySelectorAll('.card').forEach(card=>{const ex=card.querySelector('.explain');if(answerMode&&ex){ex.textContent=(card.dataset.answer==='proces'?'Procesgericht. ':'Productgericht. ')+card.dataset.why}else if(ex){ex.textContent=''};card.classList.remove('ok','bad');});status(answerMode?'Docentmodus: de antwoorden en uitleg zijn zichtbaar.':'Docentmodus uit.');}
+function resetGame(){answerMode=false;document.body.classList.remove('showAnswers');render([...cards].sort(()=>Math.random()-.5));}
+function shuffleAll(){const all=[...document.querySelectorAll('.card')].map(c=>cards[Number(c.id.replace('card-',''))]);render(all.sort(()=>Math.random()-.5));}
+function status(t){document.getElementById('status').textContent=t}
+resetGame();
+</script>
+</body>
+</html>
